@@ -77,7 +77,7 @@ it("shares the layout across account, product and marketplace emails", async () 
     passwordResetEmail(user, url),
     accountDeletionEmail(user.email, "123456"),
     identityCodeEmail(user.email, "123456"),
-    welcomeEmail(user, url),
+    welcomeEmail(user, { appUrl: url, unsubscribeUrl: url }),
     homeDeletionEmail(user, new Date(), "plan-ended", url),
     homeDeletionEmail(user, new Date(), "unused", url),
     referralEmail(user, url, url),
@@ -208,7 +208,7 @@ describe("email languages", () => {
     const unsubscribeUrl = `${url}/unsubscribe?token=fake-token`;
     const deletionDate = new Date("2030-01-15T00:00:00Z");
     const deletion = await homeDeletionEmail(user, deletionDate, "plan-ended", url, "pl");
-    const welcome = await welcomeEmail(user, unsubscribeUrl, "pl");
+    const welcome = await welcomeEmail(user, { appUrl: url, unsubscribeUrl }, "pl");
     const referral = await referralEmail(user, url, unsubscribeUrl, "pl");
     const name = "Example <Plugin>";
     const plugin = await pluginSubmissionReviewedEmail(
@@ -273,10 +273,13 @@ describe("email languages", () => {
     expect((await passwordResetEmail(user, "https://example.test/r", "es")).text).toContain(
       "Hola, Ana:",
     );
-    const english = await welcomeEmail(user, "https://example.test/u");
+    const english = await welcomeEmail(user, {
+      appUrl: "https://example.test",
+      unsubscribeUrl: "https://example.test/u",
+    });
     expect(english.subject).toBe("Test subject");
     expect(english.text).toContain("Hi Ana,");
-    expect(english.text).toContain("Test apps iPhone");
+    expect(english.text).toContain("Test open https://example.test");
   });
 
   it("names a Space invitation's Space, never an organization, in every language", async () => {

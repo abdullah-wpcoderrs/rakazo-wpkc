@@ -1,0 +1,13 @@
+{
+  "en": {
+    "subject": "Welcome to AgentNex",
+    "intro": "Your AgentNex account is ready. Here's how to get started.",
+    "openTitle": "Open the app",
+    "open": "Sign in any time at {app}. Bookmark it so it's easy to find.",
+    "spacesTitle": "Find your department",
+    "spaces": "Your department's space and its agents appear in the sidebar once your admin adds you.",
+    "helpTitle": "Get help",
+    "help": "Questions or problems? Just reply to this email.",
+    "signature": "The AgentNex team"
+  }
+}

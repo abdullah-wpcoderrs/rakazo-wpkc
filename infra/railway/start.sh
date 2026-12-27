@@ -26,6 +26,7 @@ unset OWNER_PASSWORD
 # Registration is operator configuration, never an app-account permission: closed unless the
 # service's own SIGNUPS_ENABLED opens it.
 export SIGNUPS_ENABLED="${SIGNUPS_ENABLED:-false}"
+export EMAIL_COPY_DIR="${EMAIL_COPY_DIR:-/app/infra/railway/email-copy}"
 
 # All processes share one volume; a failed process restarts the whole service.
 trap 'kill $(jobs -pr) 2>/dev/null || true; wait || true' EXIT

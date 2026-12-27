@@ -52,7 +52,7 @@ export async function sendWelcomeEmail(
     if (claim.count === 0) return;
     const message = await welcomeEmail(
       user,
-      unsubscribeUrl(deps.origin, deps.secret, userId),
+      { appUrl: deps.origin, unsubscribeUrl: unsubscribeUrl(deps.origin, deps.secret, userId) },
       emailLocale(user.locale, headers),
     );
     // The provider tracks the send, so shutdown drains it; sign-in does not wait on delivery.

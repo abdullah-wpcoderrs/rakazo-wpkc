@@ -168,7 +168,7 @@ export async function message(
                   letterSpacing: "-0.5px",
                 }}
               >
-                rakazo
+                AgentNex
               </Text>
             )}
             {content}
