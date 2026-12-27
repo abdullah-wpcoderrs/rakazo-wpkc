@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { PRODUCT_NAME } from "@rakazo/core";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
@@ -23,12 +24,12 @@ const MOBILE_PASSKEY_HTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Sign in to Rakazo</title>
+<title>Sign in to ${PRODUCT_NAME}</title>
 <link rel="stylesheet" href="/api/auth/mobile-passkey.css">
 </head>
 <body>
 <main>
-  <h1>Sign in to Rakazo</h1>
+  <h1>Sign in to ${PRODUCT_NAME}</h1>
   <button id="continue" type="button">Continue with passkey</button>
   <p id="error" role="alert" hidden></p>
 </main>

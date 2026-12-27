@@ -1,4 +1,5 @@
 import { i18n } from "@lingui/core";
+import { withProductName } from "@rakazo/core";
 import { desktopBridge } from "../platform/desktop";
 import { importChunk } from "../platform/preload-recovery";
 import { applyUiDirection } from "./apply-ui-direction";
@@ -55,8 +56,19 @@ async function loadCatalog(locale: UiLocale): Promise<CatalogMessages> {
   return messages;
 }
 
+function branded<T>(message: T): T {
+  if (typeof message === "string") return withProductName(message) as T;
+  if (Array.isArray(message)) return message.map(branded) as T;
+  if (message && typeof message === "object") {
+    return Object.fromEntries(
+      Object.entries(message).map(([key, value]) => [key, branded(value)]),
+    ) as T;
+  }
+  return message;
+}
+
 function activateLoaded(locale: UiLocale, messages: CatalogMessages): UiLocale {
-  i18n.load(locale, messages);
+  i18n.load(locale, branded(messages));
   i18n.activate(locale);
   activeLocale = locale;
   applyUiDirection(locale);

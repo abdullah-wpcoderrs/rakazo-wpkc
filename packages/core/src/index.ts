@@ -122,6 +122,7 @@ export * from "./integrations/mcp-source-presets.js";
 export * from "./integrations/plugin-catalog.js";
 export * from "./integrations/vault.js";
 export * from "./locale/device-timezone.js";
+export * from "./locale/product-name.js";
 export * from "./locale/text-direction.js";
 export * from "./locale/translate.js";
 export * from "./locale/ui-locale.js";

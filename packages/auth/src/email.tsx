@@ -1,6 +1,12 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { displayName, matchUiLocale, textDirectionForLocale, translate } from "@rakazo/core";
+import {
+  displayName,
+  matchUiLocale,
+  textDirectionForLocale,
+  translate,
+  withProductName,
+} from "@rakazo/core";
 import { webLightTokens as lightTokens, webDarkTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
@@ -95,13 +101,11 @@ export type EmailLocaleOf = (
   headers?: Headers | null,
 ) => Promise<string>;
 
-const PRODUCT_NAME = "AgentNex";
-
 /** Translates email copy into `locale`, filling `{name}` placeholders. */
 export function emailText(locale: string) {
   const catalog = CATALOGS[locale];
   return (text: string, values?: Record<string, string | number>) =>
-    translate(catalog, text, values).replaceAll("Rakazo", PRODUCT_NAME);
+    withProductName(translate(catalog, text, values));
 }
 
 export function greeting(say: ReturnType<typeof emailText>, name: string): string {
