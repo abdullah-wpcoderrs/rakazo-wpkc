@@ -126,6 +126,7 @@ export async function message(
           .email-card p, .email-card a { color: ${webDarkTokens.foreground} !important; }
           .email-card p.email-muted, .email-card p.email-muted a { color: ${webDarkTokens.mutedForeground} !important; }
           .email-card a.email-button { background-color: ${webDarkTokens.primary} !important; color: ${webDarkTokens.primaryForeground} !important; }
+          .email-card .email-brand-accent { color: #60a5fa !important; }
         }`}</style>
       </Head>
       <Body
@@ -168,7 +169,10 @@ export async function message(
                   letterSpacing: "-0.5px",
                 }}
               >
-                AgentNex
+                Agent
+                <span className="email-brand-accent" style={{ color: "#1e3a8a" }}>
+                  Nex
+                </span>
               </Text>
             )}
             {content}
