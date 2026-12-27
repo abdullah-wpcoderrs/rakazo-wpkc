@@ -4,6 +4,7 @@ import { deploymentMessagingDescriptor } from "@rakazo/adapters";
 import { ClientError, displayName, messagingProviderName } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
+  adminSelect,
   assertCanChangeBot,
   canViewBot,
   crossSpaceCommunicationAllowed,
@@ -11,6 +12,7 @@ import {
   isPrivateBot,
   issueMessagingLinkCode,
   isUniqueViolation,
+  isVerifiedAdmin,
   lockLinkableBot,
   messagingLinkableBotsWhere,
   runAsSystem,
@@ -18,7 +20,6 @@ import {
   spaceIsShared,
 } from "@rakazo/db";
 import { ZodError } from "zod";
-import { adminSelect, isVerifiedAdmin } from "../auth/admins.js";
 import type { RouterContext } from "./context.js";
 
 async function canManageMessaging(deps: RouterContext["deps"], userId: string) {

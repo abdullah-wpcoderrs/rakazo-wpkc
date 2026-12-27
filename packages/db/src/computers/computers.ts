@@ -3,7 +3,8 @@ import type { JobPublisher } from "@rakazo/adapter-kit";
 import { memberComputerCleanupJob } from "@rakazo/adapter-kit";
 import type { ComputerMode } from "@rakazo/contracts";
 import { ComputerModeSchema } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, serverAdminEmails } from "@rakazo/core";
+import { adminSelect, isVerifiedAdmin } from "../account/server-admin.js";
 import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "../database/row-security.js";
@@ -224,8 +225,9 @@ export async function teamComputerUserId(
   });
   return owner?.userId ?? input.userId;
 }
-type ComputerTx = Pick<Prisma.TransactionClient, "computer" | "$queryRaw">;
-type ComputerClient = ComputerDb & Partial<Pick<PrismaClient, "$transaction" | "$queryRaw">>;
+type QuotaDb = ComputerDb & Pick<PrismaClient, "user">;
+type ComputerTx = Pick<Prisma.TransactionClient, "computer" | "user" | "$queryRaw">;
+type ComputerClient = QuotaDb & Partial<Pick<PrismaClient, "$transaction" | "$queryRaw">>;
 type RestoreTx = ComputerTx & Pick<Prisma.TransactionClient, "bot">;
 type RestoreClient = ComputerClient & Pick<PrismaClient, "bot">;
 type ExecutionLeaseDb = Pick<PrismaClient, "computerExecutionLease">;
@@ -236,6 +238,7 @@ type ExecutionLeaseDb = Pick<PrismaClient, "computerExecutionLease">;
  * Each Computer row becomes a sandbox container once provisioned, so an unbounded
  * record count means an unbounded container fleet for one user. A team computer is
  * one row per space and user, shared by that user's bots there, and counts once, not per bot.
+ * Verified server admins have no ceiling.
  */
 export function resolveMaxComputersPerUser(
   value = process.env.SANDBOX_MAX_COMPUTERS_PER_USER,
@@ -311,6 +314,22 @@ async function countInUseComputersForUser(
     : runAsSystem(reason, count);
 }
 
+/** Refuses a computer over the cap, unless it is kept for a verified server admin. */
+async function refuseOverComputerLimit(
+  prisma: QuotaDb & Partial<Pick<PrismaClient, "$queryRaw">>,
+  userId: string,
+  limit: number,
+): Promise<void> {
+  const read = () => prisma.user.findUnique({ where: { id: userId }, select: adminSelect });
+  // A member creating a bot in an admin's Space reads the admin, whose computer it is.
+  const reason = "server admin exemption from the computer quota";
+  const user = await (prisma.$queryRaw
+    ? runAsSystemInTransaction(prisma as Pick<PrismaClient, "$queryRaw">, reason, read)
+    : runAsSystem(reason, read));
+  if (isVerifiedAdmin(serverAdminEmails(process.env.RAKAZO_ADMIN_EMAILS), user)) return;
+  throw new ComputerLimitError(limit);
+}
+
 /**
  * Serialize existence check + in-use count + Computer create for one user.
  * Seed 1 keeps this keyspace apart from lockSpaceForContentCreation (seed 0).
@@ -330,7 +349,7 @@ async function lockUserForComputerQuota(
  * row shared with live bots keeps counting).
  */
 export async function assertComputerQuotaForRestore(
-  prisma: ComputerDb,
+  prisma: QuotaDb,
   input: { userId: string; computerId: string },
 ): Promise<void> {
   const limit = resolveMaxComputersPerUser();
@@ -345,7 +364,7 @@ export async function assertComputerQuotaForRestore(
   });
   if (alreadyLive > 0) return;
   const inUse = await countInUseComputersForUser(prisma, input.userId);
-  if (inUse >= limit) throw new ComputerLimitError(limit);
+  if (inUse >= limit) await refuseOverComputerLimit(prisma, input.userId, limit);
 }
 
 /**
@@ -474,14 +493,14 @@ async function ensureComputerRecordWithQuota(
     );
     // The target row itself will be referenced by this bot after the link, so
     // the post-transaction set is one more than the remaining live set.
-    if (inUse + 1 > limit) throw new ComputerLimitError(limit);
+    if (inUse + 1 > limit) await refuseOverComputerLimit(tx, input.userId, limit);
   } else if (
     input.mode === "member" &&
     (await countInUseComputersForUser(tx, input.userId)) > limit
   ) {
     // A member's computer stops counting while its bot is archived, so restoring the bot can
     // leave its member over the limit; it waits until they free one.
-    throw new ComputerLimitError(limit);
+    await refuseOverComputerLimit(tx, input.userId, limit);
   }
   return upsertComputerRecord(tx, input, scopeKey);
 }

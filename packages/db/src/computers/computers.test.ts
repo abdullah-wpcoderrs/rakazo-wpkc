@@ -11,7 +11,17 @@ import {
   restoreBotUnderComputerQuota,
 } from "./computers.js";
 
-function fakePrisma(count = 0, existing = false) {
+const noAccount = { findUnique: vi.fn(async () => null) };
+
+const adminAccount = {
+  email: "admin@example.com",
+  emailVerified: true,
+  serverAdmin: true,
+  deactivatedAt: null,
+  accountTeardownStarted: false,
+};
+
+function fakePrisma(count = 0, existing = false, user: object | null = null) {
   return {
     // Looks like a TransactionClient: $queryRaw present, no $transaction.
     $queryRaw: vi.fn(async () => [{ lock: "1" }]),
@@ -20,6 +30,7 @@ function fakePrisma(count = 0, existing = false) {
       count: vi.fn(async () => count),
       upsert: vi.fn(async (args) => args.update as object),
     },
+    user: { findUnique: vi.fn(async () => user) },
   } as unknown as PrismaClient;
 }
 
@@ -29,6 +40,7 @@ function fakeRestorePrisma(results: { alreadyLive: number; inUse: number }) {
   );
   return {
     computer: { count },
+    user: noAccount,
   } as unknown as PrismaClient;
 }
 
@@ -137,6 +149,7 @@ function fakeSerializingPrisma(initialInUse = 0) {
             return row;
           }),
         },
+        user: noAccount,
         bot: {
           update: vi.fn(async (args: { where: { id: string }; data: { computerId: string } }) => {
             linkBot(args.where.id, args.data.computerId);
@@ -221,6 +234,7 @@ function fakeSerializingRestorePrisma(
             return inUse();
           }),
         },
+        user: noAccount,
         bot: {
           update: vi.fn(async (args: { where: { id: string } }) => {
             for (const [computerId, bots] of archived) {
@@ -314,8 +328,27 @@ describe("ensureComputerRecord", () => {
       ComputerLimitError,
     );
     expect(prisma.computer.upsert).not.toHaveBeenCalled();
-    // The quota lock, then the system bypass on and off around the cross-Space count.
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(4);
+    // The quota lock, then the system bypass on and off around the cross-Space count and the
+    // server admin check.
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(7);
+  });
+
+  it("lets a verified server admin past the cap", async () => {
+    process.env.SANDBOX_MAX_COMPUTERS_PER_USER = "2";
+    const granted = fakePrisma(2, false, adminAccount);
+    await ensureComputerRecord(granted, { ...baseInput, botId: "bot-new" });
+    expect(granted.computer.upsert).toHaveBeenCalledOnce();
+
+    vi.stubEnv("RAKAZO_ADMIN_EMAILS", "Admin@Example.com");
+    const listed = fakePrisma(2, false, { ...adminAccount, serverAdmin: false });
+    await ensureComputerRecord(listed, { ...baseInput, botId: "bot-new" });
+    expect(listed.computer.upsert).toHaveBeenCalledOnce();
+
+    const unverified = fakePrisma(2, false, { ...adminAccount, emailVerified: false });
+    await expect(
+      ensureComputerRecord(unverified, { ...baseInput, botId: "bot-new" }),
+    ).rejects.toThrow(ComputerLimitError);
+    vi.unstubAllEnvs();
   });
 
   it("does not count archived-bot computers against the cap", async () => {

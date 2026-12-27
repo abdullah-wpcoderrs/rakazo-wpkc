@@ -6,6 +6,7 @@ export * from "./account/bootstrap-user.js";
 export * from "./account/chat-preferences.js";
 export * from "./account/product-email-sends.js";
 export * from "./account/security-events.js";
+export * from "./account/server-admin.js";
 export * from "./account/sessions.js";
 export * from "./artifacts/artifact-versions.js";
 export * from "./artifacts/calendar.js";

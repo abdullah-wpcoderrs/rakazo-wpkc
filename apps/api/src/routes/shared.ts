@@ -24,8 +24,8 @@ import {
 } from "@rakazo/contracts";
 import { abortableDelay, HIDDEN_PRODUCT_CHANGELOG_IDS } from "@rakazo/core";
 import type { ThreadEvents } from "@rakazo/db";
-import { chatPreferencesSelect } from "@rakazo/db";
-import { adminSelect, hasServerAdmin, isVerifiedAdmin, serverAdminSetup } from "../auth/admins.js";
+import { adminSelect, chatPreferencesSelect, isVerifiedAdmin } from "@rakazo/db";
+import { hasServerAdmin, serverAdminSetup } from "../auth/admins.js";
 import { effectiveSandboxProvider } from "../computers/computer-provider-config.js";
 import type { RouterDeps } from "../router.js";
 

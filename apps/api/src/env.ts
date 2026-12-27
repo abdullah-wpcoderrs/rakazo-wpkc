@@ -42,6 +42,7 @@ import {
   phoneCallSettings,
   positiveIntFromEnv,
   SIGNUPS_ENABLED_VALUES,
+  serverAdminEmails,
   signupsOpen,
   uploadSizeFromEnv,
 } from "@rakazo/core";
@@ -427,7 +428,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     computerSettingsEnabled: source.COMPUTER_SETTINGS_ENABLED === "true",
     browserSyncEnabled: source.BROWSER_SYNC_ENABLED === "true",
     navLinks: parseNavLinks(source.RAKAZO_NAV_LINKS),
-    adminEmails: list(source.RAKAZO_ADMIN_EMAILS).map((email) => email.toLowerCase()),
+    adminEmails: serverAdminEmails(source.RAKAZO_ADMIN_EMAILS),
     creditCodes: parseCreditCodes(source.CREDIT_CODES),
     ...phoneCallSettings(source),
     maxUploadSizeBytes: uploadSizeFromEnv(source),
