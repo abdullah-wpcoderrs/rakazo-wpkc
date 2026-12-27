@@ -75,6 +75,18 @@ export function OrganizationMembersSettings({
       else if (!sent.failed.length) toast(t`Invitations sent`);
     },
   });
+  // Inviting the address again replaces its pending invitation with a fresh 7-day one.
+  const resend = useSave({
+    save: (address: string, rpc) =>
+      rpc.organizations.invitations.createMany({ organizationId, emails: [address] }),
+    stale,
+    failed: t`Could not resend invitation`,
+    onSaved: async (sent) => {
+      if (sent.failed.length) toast.error(t`Could not resend invitation`);
+      else if (sent.manual[0]) await copyLink(sent.manual[0].url);
+      else toast(t`Invitation sent`);
+    },
+  });
   const change = useSave({
     save: async (ask: Change, rpc) => {
       if (ask.kind === "cancel") {
@@ -281,6 +293,12 @@ export function OrganizationMembersSettings({
                 }
                 trailing={
                   <RowMenu label={invitation.email}>
+                    <DropdownMenuItem
+                      disabled={resend.pending}
+                      onClick={() => resend.run(invitation.email)}
+                    >
+                      <Trans>Resend invitation</Trans>
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => void copyLink(invitation.url)}>
                       <Trans>Copy invite link</Trans>
                     </DropdownMenuItem>
