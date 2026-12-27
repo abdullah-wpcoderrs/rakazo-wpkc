@@ -19,10 +19,13 @@ export function organizationInvitationEmail(
     say("{inviter} invited you to {organization} on Rakazo", values),
     <>
       <Text>{say("{inviter} invited you to join {organization} on Rakazo.", values)}</Text>
+      <Text>
+        {say(
+          "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.",
+        )}
+      </Text>
       <Button href={invitation.url}>{say("Join {organization}", values)}</Button>
-      <FinePrint>
-        {say("This invitation expires in 7 days. Sign in with this email address to accept it.")}
-      </FinePrint>
+      <FinePrint>{say("This invitation expires in 7 days.")}</FinePrint>
     </>,
   );
 }

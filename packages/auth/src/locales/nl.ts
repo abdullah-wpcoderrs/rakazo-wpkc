@@ -59,8 +59,8 @@ export const NL_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} heeft je uitgenodigd om lid te worden van {organization} op Rakazo.",
   "Join {organization}": "Word lid van {organization}",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "Deze uitnodiging verloopt over 7 dagen. Log in met dit e-mailadres om haar te accepteren.",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "Nieuw hier? Gebruik de knop hieronder, kies Registreren en maak je account aan met dit e-mailadres. Heb je al een account? Log dan in met dit e-mailadres.",
   "{inviter} invited you to {space} on Rakazo":
     "{inviter} heeft je uitgenodigd voor {space} op Rakazo",
   "{inviter} invited you to join {space} on Rakazo.":

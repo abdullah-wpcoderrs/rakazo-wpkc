@@ -59,8 +59,8 @@ export const JA_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter}さんがRakazoの{organization}への参加にあなたを招待しました。",
   "Join {organization}": "{organization}に参加",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "この招待は7日後に期限切れになります。承諾するには、このメールアドレスでサインインしてください。",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "初めての方は、下のボタンから「新規登録」を選び、このメールアドレスでアカウントを作成してください。すでにアカウントをお持ちの方は、このメールアドレスでサインインしてください。",
   "{inviter} invited you to {space} on Rakazo":
     "{inviter}さんがRakazoの{space}にあなたを招待しました",
   "{inviter} invited you to join {space} on Rakazo.":

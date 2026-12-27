@@ -57,8 +57,8 @@ export const HI_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} ने आपको Rakazo पर {organization} से जुड़ने के लिए आमंत्रित किया है।",
   "Join {organization}": "{organization} से जुड़ें",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "यह आमंत्रण 7 दिनों में समाप्त हो जाएगा। इसे स्वीकार करने के लिए इसी ईमेल पते से साइन इन करें।",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "नए हैं? नीचे दिए बटन का उपयोग करें, “साइन अप करें” चुनें और इसी ईमेल पते से अपना खाता बनाएँ। पहले से खाता है? इसी ईमेल पते से साइन इन करें।",
   "{inviter} invited you to {space} on Rakazo": "{inviter} ने आपको Rakazo पर {space} में आमंत्रित किया",
   "{inviter} invited you to join {space} on Rakazo.":
     "{inviter} ने आपको Rakazo पर {space} से जुड़ने के लिए आमंत्रित किया है।",

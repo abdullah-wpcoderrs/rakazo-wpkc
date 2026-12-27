@@ -52,8 +52,8 @@ export const ZH_TW_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} 邀請你加入 Rakazo 上的 {organization}。",
   "Join {organization}": "加入 {organization}",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "此邀請將在 7 天後過期。請使用此電子郵件地址登入以接受邀請。",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "第一次使用？請點選下方按鈕，選擇「註冊」，並使用此電子郵件地址建立帳號。已有帳號？請使用此電子郵件地址登入。",
   "{inviter} invited you to {space} on Rakazo": "{inviter} 邀請你加入 Rakazo 上的 {space}",
   "{inviter} invited you to join {space} on Rakazo.": "{inviter} 邀請你加入 Rakazo 上的 {space}。",
   "Join {space}": "加入 {space}",

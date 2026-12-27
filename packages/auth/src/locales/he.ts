@@ -57,8 +57,8 @@ export const HE_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} הזמין/ה אותך להצטרף ל-{organization} ב-Rakazo.",
   "Join {organization}": "הצטרפות ל-{organization}",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "ההזמנה תפוג בעוד 7 ימים. כדי לקבל אותה, יש להתחבר עם כתובת האימייל הזו.",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "חדשים כאן? יש ללחוץ על הכפתור למטה, לבחור „הרשמה” וליצור חשבון עם כתובת האימייל הזו. כבר יש לך חשבון? יש להתחבר עם כתובת האימייל הזו.",
   "{inviter} invited you to {space} on Rakazo": "{inviter} הזמין/ה אותך ל-{space} ב-Rakazo",
   "{inviter} invited you to join {space} on Rakazo.":
     "{inviter} הזמין/ה אותך להצטרף ל-{space} ב-Rakazo.",

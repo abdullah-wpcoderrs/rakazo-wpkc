@@ -60,8 +60,8 @@ export const FR_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} vous a invité à rejoindre {organization} sur Rakazo.",
   "Join {organization}": "Rejoindre {organization}",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "Cette invitation expire dans 7 jours. Connectez-vous avec cette adresse e-mail pour l’accepter.",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "Nouveau ici ? Utilisez le bouton ci-dessous, choisissez « S’inscrire » et créez votre compte avec cette adresse e-mail. Vous avez déjà un compte ? Connectez-vous avec cette adresse e-mail.",
   "{inviter} invited you to {space} on Rakazo":
     "{inviter} vous a invité à rejoindre {space} sur Rakazo",
   "{inviter} invited you to join {space} on Rakazo.":

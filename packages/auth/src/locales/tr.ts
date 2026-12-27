@@ -59,8 +59,8 @@ export const TR_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} sizi Rakazo'da {organization} kuruluşuna katılmaya davet etti.",
   "Join {organization}": "{organization} kuruluşuna katıl",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "Bu davetin süresi 7 gün içinde dolar. Kabul etmek için bu e-posta adresiyle oturum açın.",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "Yeni misiniz? Aşağıdaki düğmeyi kullanın, Kaydol’u seçin ve bu e-posta adresiyle hesabınızı oluşturun. Zaten hesabınız var mı? Bu e-posta adresiyle oturum açın.",
   "{inviter} invited you to {space} on Rakazo":
     "{inviter} sizi Rakazo'da {space} alanına davet etti",
   "{inviter} invited you to join {space} on Rakazo.":

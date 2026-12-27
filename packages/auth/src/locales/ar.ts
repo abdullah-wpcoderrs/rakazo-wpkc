@@ -55,8 +55,8 @@ export const AR_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "دعاك {inviter} للانضمام إلى {organization} على Rakazo.",
   "Join {organization}": "الانضمام إلى {organization}",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "تنتهي صلاحية هذه الدعوة خلال 7 أيام. سجّل الدخول بعنوان البريد الإلكتروني هذا لقبولها.",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "جديد هنا؟ استخدم الزر أدناه، واختر «إنشاء حساب» وأنشئ حسابك بعنوان البريد الإلكتروني هذا. لديك حساب بالفعل؟ سجّل الدخول بعنوان البريد الإلكتروني هذا.",
   "{inviter} invited you to {space} on Rakazo": "دعاك {inviter} إلى {space} على Rakazo",
   "{inviter} invited you to join {space} on Rakazo.":
     "دعاك {inviter} للانضمام إلى {space} على Rakazo.",

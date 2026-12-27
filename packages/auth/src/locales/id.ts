@@ -59,8 +59,8 @@ export const ID_MESSAGES: Record<string, string> = {
   "{inviter} invited you to join {organization} on Rakazo.":
     "{inviter} mengundang Anda untuk bergabung dengan {organization} di Rakazo.",
   "Join {organization}": "Gabung ke {organization}",
-  "This invitation expires in 7 days. Sign in with this email address to accept it.":
-    "Undangan ini kedaluwarsa dalam 7 hari. Masuk dengan alamat email ini untuk menerimanya.",
+  "New here? Use the button below, choose Sign up and create your account with this email address. Already have an account? Sign in with this email address.":
+    "Baru di sini? Gunakan tombol di bawah, pilih Daftar, lalu buat akun dengan alamat email ini. Sudah punya akun? Masuk dengan alamat email ini.",
   "{inviter} invited you to {space} on Rakazo": "{inviter} mengundang Anda ke {space} di Rakazo",
   "{inviter} invited you to join {space} on Rakazo.":
     "{inviter} mengundang Anda untuk bergabung dengan {space} di Rakazo.",
