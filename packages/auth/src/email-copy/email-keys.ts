@@ -45,6 +45,27 @@ export const EMAIL_COPY_KEYS = {
     sharePost: ["plugin_name"],
     badge: [],
   },
+  "account-suspended": {
+    subject: [],
+    intro: ["until"],
+    effect: [],
+    help: [],
+    signature: [],
+  },
+  "account-deactivated": {
+    subject: [],
+    intro: [],
+    effect: [],
+    help: [],
+    signature: [],
+  },
+  "account-reactivated": {
+    subject: [],
+    intro: [],
+    effect: ["app"],
+    help: [],
+    signature: [],
+  },
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 /** The app languages emails are written in; email.tsx has a catalog for each one but English. */

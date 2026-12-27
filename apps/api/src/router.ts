@@ -56,6 +56,7 @@ import { computerProviderRegistry, computerSignInClient } from "@rakazo/adapters
 import type { Auth } from "@rakazo/auth";
 import type { LabFeature, ModelCredential, NavLink } from "@rakazo/contracts";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { AdminUserDeps } from "./account/admin-users.js";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
@@ -66,6 +67,7 @@ import type { createMeetingAnswers } from "./meetings/meeting-answers.js";
 import { meetingRoutes } from "./meetings/meeting-routes.js";
 import { phoneCallRoutes } from "./phone-calls/phone-call-routes.js";
 import { accountRoutes } from "./routes/account.js";
+import { adminUsersRoutes } from "./routes/admin-users.js";
 import { availabilityRoutes } from "./routes/availability.js";
 import { botAvatarRoutes } from "./routes/bot-avatars.js";
 import { botsRoutes } from "./routes/bots.js";
@@ -121,6 +123,8 @@ export interface RouterDeps {
   /** The computers people paired, never this server's own screen; absent when none can be. */
   userDevices?: Pick<UserDeviceGateway, "pairedSince">;
   browserEgressEnabled?: boolean;
+  /** Lets server admins turn accounts off and on; every running API has it. */
+  adminUsers?: Omit<AdminUserDeps, "notify">;
   prisma: PrismaClient;
   events: ThreadEvents;
   realtime?: RealtimeFanout;
@@ -258,6 +262,7 @@ export function createRouter(deps: RouterDeps) {
 
   return os.router({
     ...accountRoutes(ctx),
+    ...adminUsersRoutes(ctx),
     ...apiKeysRoutes(ctx),
     ...meetingRoutes(ctx),
     ...phoneCallRoutes(ctx),

@@ -91,6 +91,7 @@ function handlers(overrides: Partial<BackgroundJobHandlers> = {}): BackgroundJob
     "media.poll": vi.fn(async () => undefined),
     "push.receipt": vi.fn(async () => undefined),
     "email.lifecycle": vi.fn(async () => undefined),
+    "account.suspension-end": vi.fn(async () => undefined),
     ...overrides,
   };
 }

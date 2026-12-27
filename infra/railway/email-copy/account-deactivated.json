@@ -1,0 +1,9 @@
+{
+  "en": {
+    "subject": "Your AgentNex account is deactivated",
+    "intro": "An administrator deactivated your AgentNex account.",
+    "effect": "You're signed out, can't sign in, and your agents won't run unless an administrator reactivates the account.",
+    "help": "If you have questions, reply to this email or contact your administrator.",
+    "signature": "The AgentNex team"
+  }
+}

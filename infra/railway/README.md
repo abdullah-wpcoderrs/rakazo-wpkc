@@ -18,7 +18,7 @@ The token must be able to create environments and sandboxes in the project. Pref
 ## Why Deploy Rakazo on Railway
 
 - The initial ordinary account is created before the public web server starts. Public registration stays closed unless you set `SIGNUPS_ENABLED=true` on the Rakazo service; to let a team join, also set `SIGNUP_ALLOWLIST` and an email provider ([Set up a team](../../docs/self-host-accounts.md#set-up-a-team)).
-- With an email provider, new accounts get the welcome email worded in [`email-copy/welcome.json`](./email-copy/welcome.json).
+- With an email provider, new accounts get the welcome email worded in [`email-copy/welcome.json`](./email-copy/welcome.json), and people whose account a server admin suspends, deactivates or reactivates in **Admin → Users** are told by the `account-*.json` emails beside it.
 - Every install gets separate random database, authentication, encryption, screen and initial owner secrets. Keep the encryption key and database password stable across redeploys.
 - PostgreSQL has no public endpoint. Only the web port is published; the API binds to loopback.
 - Computers run in a separate, empty Railway environment, so they cannot reach the application's private database network. Startup creates one environment per application service and application environment, then reuses it on restart.

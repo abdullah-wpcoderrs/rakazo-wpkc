@@ -132,6 +132,8 @@ export function createJobReconciler(
     reconcileAppTriggers?: () => Promise<void>;
     reconcileStrategicInitiatives?: () => Promise<void>;
     reconcileSecurityEventRetention?: () => Promise<void>;
+    /** Turns accounts back on whose suspension ended but whose job was lost. */
+    reconcileSuspensions?: () => Promise<void>;
     reconcileAuditLog?: () => Promise<void>;
     reconcileChatHistoryRetention?: () => Promise<void>;
     reconcileNativeCalendarRetention?: () => Promise<void>;
@@ -185,6 +187,7 @@ export function createJobReconciler(
     deps.reconcileAppTriggers,
     deps.reconcileStrategicInitiatives,
     deps.reconcileSecurityEventRetention,
+    deps.reconcileSuspensions,
     deps.reconcileAuditLog,
     deps.reconcileChatHistoryRetention,
     deps.reconcileNativeCalendarRetention,

@@ -1,0 +1,9 @@
+{
+  "en": {
+    "subject": "Your AgentNex account is suspended",
+    "intro": "An administrator suspended your AgentNex account until {until}.",
+    "effect": "Until then you're signed out, can't sign in, and your agents won't run. Your access comes back automatically when the suspension ends.",
+    "help": "If you have questions, reply to this email or contact your administrator.",
+    "signature": "The AgentNex team"
+  }
+}

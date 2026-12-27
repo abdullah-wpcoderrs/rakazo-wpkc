@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { INVITED_TRIAL_WEEKS } from "@rakazo/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { accountStatusEmail } from "./account-status-email.js";
 import { agentImportEmail } from "./agent-import-email.js";
 import {
   accountDeletionEmail,
@@ -34,6 +35,9 @@ const copyDir = writeEmailCopyDir({
   referral: true,
   "model-credit": true,
   "agent-import": true,
+  "account-suspended": true,
+  "account-deactivated": true,
+  "account-reactivated": true,
 });
 beforeEach(() => {
   vi.stubEnv("EMAIL_COPY_DIR", copyDir);
@@ -78,6 +82,13 @@ it("shares the layout across account, product and marketplace emails", async () 
     accountDeletionEmail(user.email, "123456"),
     identityCodeEmail(user.email, "123456"),
     welcomeEmail(user, { appUrl: url, unsubscribeUrl: url }),
+    accountStatusEmail(
+      { ...user, timezone: null },
+      { status: "suspended", until: new Date() },
+      url,
+    ),
+    accountStatusEmail({ ...user, timezone: null }, { status: "deactivated" }, url),
+    accountStatusEmail({ ...user, timezone: null }, { status: "reactivated" }, url),
     homeDeletionEmail(user, new Date(), "plan-ended", url),
     homeDeletionEmail(user, new Date(), "unused", url),
     referralEmail(user, url, url),

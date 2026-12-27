@@ -19,6 +19,11 @@
       "development": "./src/mcp-oauth-config.ts",
       "default": "./src/mcp-oauth-config.ts"
     },
+    "./account-status-email": {
+      "types": "./src/account-status-email.tsx",
+      "development": "./src/account-status-email.tsx",
+      "default": "./src/account-status-email.tsx"
+    },
     "./email-copy": {
       "types": "./src/email-copy/deployment-copy.ts",
       "development": "./src/email-copy/deployment-copy.ts",

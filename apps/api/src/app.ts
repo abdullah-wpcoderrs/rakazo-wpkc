@@ -66,6 +66,7 @@ import {
   createDb,
   createPool,
   databaseOutage,
+  liftEndedSuspension,
   parsePositiveInteger,
   runAsSystem,
 } from "@rakazo/db";
@@ -81,6 +82,7 @@ import { MarkdownMemoryStore } from "@rakazo/memory";
 import { Hono } from "hono";
 import { finishStalledOrganizationDeletions } from "./account/account-deletion.js";
 import { mountAccountImportRoute } from "./account/account-import-route.js";
+import type { AccountStatusDeps } from "./account/account-status.js";
 import { mountExportRoutes } from "./account/export-routes.js";
 import { mountAuthCapabilities } from "./auth/auth-capabilities.js";
 import {
@@ -112,6 +114,7 @@ import { storeInboundAttachment } from "./content/artifacts.js";
 import { mountPageAppRoutes } from "./content/page-app-routes.js";
 import { mountSharedPages } from "./content/shared-pages.js";
 import { appUserDevices } from "./devices/app-user-devices.js";
+import { accountStatusNotifier } from "./email/account-status-email.js";
 import { apiEmail, emailErrorLogger } from "./email/email.js";
 import { mountEmailInboundRoute } from "./email/email-inbound.js";
 import { lifecycleEmailScheduler } from "./email/lifecycle-email.js";
@@ -412,6 +415,10 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     publishSpaceChange: events.publishSpaceChange,
   };
   const directory = await scimDirectory(prisma, env);
+  const notifyAccountStatus = accountStatusNotifier({ prisma, email, env });
+  const suspensionLifted =
+    notifyAccountStatus &&
+    ((userId: string) => notifyAccountStatus(userId, { status: "reactivated" }));
   const mcpAuth = await prepareMcpAuthorization(env, prisma);
   const auth = createAuth(prisma, {
     enrollMember: organizationEnrollment(env.enrollmentOrganizationId, { prisma, events, billing }),
@@ -435,6 +442,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     email,
     logger: authLibraryLogger("auth.request.failed"),
     onEmailError,
+    liftEndedSuspension: (userId) => liftEndedSuspension(prisma, userId, suspensionLifted),
     afterSignIn:
       email && emailCopyAvailable("welcome")
         ? (userId, headers) =>
@@ -533,6 +541,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
               analytics,
             })
           : undefined,
+      suspensionLifted,
       messaging,
       isMessagingInstallationActive: messagingInstallations
         ? (id: string) => messagingInstallations.isActive(id)
@@ -566,6 +575,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
           paymentWallet,
           mediaGeneration,
           billingEnabled: modelCreditsEnabled,
+          suspensionLifted,
         },
         { reconcileDeadJobs: seatPool ? createDeadJobPruner(seatPool) : undefined },
         { messagingDelivery, teamChat },
@@ -631,7 +641,17 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     pluginMarketplaceRead,
     env.pluginRegistriesEnabled === false ? [] : undefined,
   );
+  const departureDeps = { prisma, sandbox, home, dataDir: env.dataDir, jobs, events, meetings };
+  const accountStatus: AccountStatusDeps = {
+    ...departureDeps,
+    pushTokens,
+    devices: deviceSessions,
+    meetingCalendar,
+    afterDeparture: (actor, departure) =>
+      afterSpaceDeparture({ ...departureDeps, meetingCalendar, appTriggers }, actor, departure),
+  };
   const routerDeps: RouterDeps = {
+    adminUsers: { accountStatus, directoryProvisioning: Boolean(directory) },
     realtime,
     phoneCalls: phoneCalls.service,
     organizationLoginBrowser: await organizationLoginBrowser(env.encryptionKey),
@@ -766,15 +786,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   for (const [path, reason] of SYSTEM_CONTEXT_PATHS) {
     app.use(path, (_c, next) => runAsSystem(reason, next));
   }
-  const departureDeps = { prisma, sandbox, home, dataDir: env.dataDir, jobs, events, meetings };
-  directory?.mount(app, {
-    ...departureDeps,
-    pushTokens,
-    devices: deviceSessions,
-    meetingCalendar,
-    afterDeparture: (actor, departure) =>
-      afterSpaceDeparture({ ...departureDeps, meetingCalendar, appTriggers }, actor, departure),
-  });
+  directory?.mount(app, accountStatus);
   mountAuthCapabilities(app, { env, auth, email, billing, prisma });
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     const path = new URL(c.req.url).pathname.replace("/api/auth", "");

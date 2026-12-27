@@ -230,7 +230,7 @@ async function main() {
   // incomplete mail settings never stop a worker that sends none.
   const lifecycleEmailKinds = LIFECYCLE_EMAIL_KINDS.filter((kind) => emailCopyAvailable(kind));
   const accountEmail =
-    lifecycleEmailKinds.length > 0
+    lifecycleEmailKinds.length > 0 || emailCopyAvailable("account-reactivated")
       ? configuredEmailProvider(emailProviderConfigFromEnv(process.env))
       : undefined;
   const lifecycleEmail = accountEmail
@@ -241,6 +241,21 @@ async function main() {
         jobs,
         analytics,
       })
+    : undefined;
+  const suspensionLifted = accountEmail
+    ? async (userId: string) => {
+        const { sendAccountStatusEmail } = await import("@rakazo/auth/account-status-email");
+        await sendAccountStatusEmail(
+          {
+            prisma,
+            email: accountEmail,
+            appUrl: env.webOrigin,
+            onError: (error) => logger.error("account status email delivery failed", error),
+          },
+          userId,
+          { status: "reactivated" },
+        );
+      }
     : undefined;
   const {
     provider: meetingProvider,
@@ -284,6 +299,7 @@ async function main() {
     events,
     email,
     lifecycleEmail,
+    suspensionLifted,
     messaging,
     isMessagingInstallationActive: messagingInstallations
       ? (id: string) => messagingInstallations.isActive(id)
@@ -333,6 +349,7 @@ async function main() {
       userCloudAgents: connectors.userCloudAgents,
       paymentWallet,
       mediaGeneration,
+      suspensionLifted,
     },
     {
       leadership: createPostgresReconciliationLeadership(pool),

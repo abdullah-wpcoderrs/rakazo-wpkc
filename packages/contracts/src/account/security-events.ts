@@ -15,6 +15,7 @@ export const SECURITY_EVENT_TYPES = [
   "auth.account.delete_requested",
   "auth.account.deleted",
   "auth.account.deactivated",
+  "auth.account.suspended",
   "auth.account.reactivated",
   "auth.identity.confirmed",
   "credential.created",

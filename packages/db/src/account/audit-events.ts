@@ -42,6 +42,8 @@ export interface AuditEventInput {
   userId?: string;
   /** For a space that may already be gone. Without either, a user's event goes to each of their organizations. */
   organizationId?: string;
+  /** The account something was done to by someone else: its organizations get the event. */
+  accountId?: string;
   spaceName?: string;
   target?: { type: string; id?: string | null; label?: string | null };
   outcome?: AuditOutcome;
@@ -134,7 +136,8 @@ async function auditRows(
       : input.target?.type === "user"
         ? (input.target.id ?? undefined)
         : undefined;
-  const [space, user, memberships] = await Promise.all([
+  const accountId = input.accountId ?? personId;
+  const [space, user, account, memberships] = await Promise.all([
     input.spaceId
       ? db.space.findUnique({
           where: { id: input.spaceId },
@@ -142,10 +145,13 @@ async function auditRows(
         })
       : null,
     personId ? db.user.findUnique({ where: { id: personId }, select: { email: true } }) : null,
-    !input.spaceId && !input.organizationId && personId
+    input.accountId && input.accountId !== personId
+      ? db.user.findUnique({ where: { id: input.accountId }, select: { email: true } })
+      : null,
+    !input.spaceId && !input.organizationId && accountId
       ? // A guest's own account events are not the business of the organizations that invited them.
         db.member.findMany({
-          where: { userId: personId, role: { not: GUEST_ROLE } },
+          where: { userId: accountId, role: { not: GUEST_ROLE } },
           select: { organizationId: true },
         })
       : [],
@@ -205,7 +211,10 @@ async function auditRows(
     action: input.action.slice(0, 128),
     targetType: bounded(input.target?.type, 64),
     targetId: bounded(input.target?.id, 200),
-    targetLabel: bounded(input.target?.label ?? (actor.type === "user" ? null : user?.email), 200),
+    targetLabel: bounded(
+      input.target?.label ?? account?.email ?? (actor.type === "user" ? null : user?.email),
+      200,
+    ),
     outcome: input.outcome ?? "success",
     runId: bounded(input.runId, 128),
     threadId: bounded(input.threadId, 128),

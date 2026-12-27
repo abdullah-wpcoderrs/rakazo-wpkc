@@ -8,6 +8,11 @@ import { LabFeatureSchema } from "../labs.js";
 import { botId } from "../rpc/inputs.js";
 import { SettingsScopeSchema } from "../settings-scope.js";
 import { ExportManifestSchema } from "./account-export.js";
+import {
+  AdminUserListInputSchema,
+  AdminUserPageSchema,
+  AdminUserStatusChangeSchema,
+} from "./admin-users.js";
 import { AiConsentQuerySchema, AiConsentStatusSchema } from "./ai-consent.js";
 import {
   AnalyticsChangelogInput,
@@ -151,6 +156,17 @@ export const accountRpc = {
   /** Deployment-owner view of the append-only security event log, newest first. */
   security: {
     events: oc.input(SecurityEventListInputSchema).output(z.array(SecurityEventSchema)),
+  },
+  /** Server admins only: every account on this server, newest first, and turning one off or on. */
+  adminUsers: {
+    list: oc.input(AdminUserListInputSchema).output(AdminUserPageSchema),
+    /** Turns the account off until `until`; suspending again moves the end. */
+    suspend: oc
+      .input(z.object({ userId: Id, until: z.iso.datetime({ offset: true }) }))
+      .output(AdminUserStatusChangeSchema),
+    deactivate: oc.input(z.object({ userId: Id })).output(AdminUserStatusChangeSchema),
+    /** Also lifts a suspension. */
+    reactivate: oc.input(z.object({ userId: Id })).output(AdminUserStatusChangeSchema),
   },
   /** The organization's audit log, newest first: everyone's for owners and admins, a member's own otherwise. */
   audit: {

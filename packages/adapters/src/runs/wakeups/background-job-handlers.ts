@@ -21,9 +21,10 @@ import {
   SandboxUnresponsiveError,
 } from "@rakazo/adapter-kit";
 import { deadlineSignal } from "@rakazo/core";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { PrismaClient, SuspensionLifted, ThreadEvents } from "@rakazo/db";
 import {
   currentDbContext,
+  liftEndedSuspension,
   runAsSystem,
   runAsTenant,
   SpacePausedError,
@@ -156,6 +157,8 @@ export function createBackgroundJobHandlers(deps: {
   pageRevisionWork?: (requestId: string, attempt?: BackgroundJobAttempt) => Promise<void>;
   meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
   lifecycleEmail?: (job: BackgroundJobPayloads["email.lifecycle"]) => Promise<void>;
+  /** Tells a person their suspension ended; absent where account mail is not configured. */
+  suspensionLifted?: SuspensionLifted;
   /** Derives each task callback's signing secret; see `taskCallbackRootKey`. Absent sends none. */
   taskCallbackRootKey?: string;
 }): BackgroundJobHandlers {
@@ -571,6 +574,9 @@ export function createBackgroundJobHandlers(deps: {
     // The mail belongs to an account, not to a Space.
     "email.lifecycle": async (payload) => {
       await runAsSystem("send a lifecycle email", async () => deps.lifecycleEmail?.(payload));
+    },
+    "account.suspension-end": async ({ userId }) => {
+      await liftEndedSuspension(deps.prisma, userId, deps.suspensionLifted);
     },
     "history.compact": spaceWork(thread, async (payload) => {
       // Retrieval policies use stored context without paid message-count compaction.

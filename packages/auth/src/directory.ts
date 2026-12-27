@@ -34,6 +34,11 @@ export const DEACTIVATED_AT_FIELD = {
   deactivatedAt: { type: "date", required: false, input: false },
 } as const satisfies NonNullable<BetterAuthOptions["user"]>["additionalFields"];
 
+/** Only the directory's own config writes it: turning an account off or on ends a suspension. */
+const SUSPENDED_UNTIL_FIELD = {
+  suspendedUntil: { type: "date", required: false, input: false },
+} as const satisfies NonNullable<BetterAuthOptions["user"]>["additionalFields"];
+
 /**
  * SCIM 2.0 user provisioning for the deployment's identity provider, loaded only when the
  * operator sets a SCIM token. The token can read and write users, not groups.
@@ -89,17 +94,22 @@ export async function createDirectory(
       return { action: "link", userId: existing.id, profile: "preserve" };
     },
     reconcileUser: async ({ userId, active }, { database }) => {
-      const user = await database.findOne<{ deactivatedAt: Date | null }>({
+      const user = await database.findOne<{
+        deactivatedAt: Date | null;
+        suspendedUntil: Date | null;
+      }>({
         model: "user",
         where: [{ field: "id", value: userId }],
       });
       if (!user) return;
-      const changed = active === Boolean(user.deactivatedAt);
+      // A suspended account the directory turns off must stay off past the suspension's end.
+      const changed =
+        active === Boolean(user.deactivatedAt) || (!active && Boolean(user.suspendedUntil));
       if (changed)
         await database.update({
           model: "user",
           where: [{ field: "id", value: userId }],
-          update: { deactivatedAt: active ? null : new Date() },
+          update: { deactivatedAt: active ? null : new Date(), suspendedUntil: null },
         });
       if (changed || !active) options.onAccountChange({ userId, active, changed });
     },
@@ -127,7 +137,7 @@ export async function createDirectory(
       max: 1200,
     },
     advanced: { ipAddress: { ipAddressHeaders: [options.ipAddressHeader] } },
-    user: { additionalFields: DEACTIVATED_AT_FIELD },
+    user: { additionalFields: { ...DEACTIVATED_AT_FIELD, ...SUSPENDED_UNTIL_FIELD } },
     databaseHooks: {
       user: {
         create: { before: (user) => userData(user) },

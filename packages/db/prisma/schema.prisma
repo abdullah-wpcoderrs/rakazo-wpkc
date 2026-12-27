@@ -109,6 +109,9 @@ model User {
   byokTrialCheckoutOrganizationId String?
   byokTrialCheckoutExpiresAt      DateTime?
   deactivatedAt               DateTime?
+  /// When a server admin's suspension ends. Set only while deactivatedAt is, which is what
+  /// refuses sign-in and runs; null on an account that stays off until someone turns it on.
+  suspendedUntil              DateTime?
   /// Workspace creation must stay blocked between destructive teardown and auth deleting the user.
   accountTeardownStarted      Boolean                      @default(false)
   /// The size this person's bots' computers start at, unless a Space sets its own. Null is

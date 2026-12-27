@@ -24,12 +24,13 @@ import {
   uploadSizeFromEnv,
 } from "@rakazo/core";
 import { resolveEncryptionKey } from "@rakazo/core/node/secrets-guard";
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { PrismaClient, SuspensionLifted, ThreadEvents } from "@rakazo/db";
 import {
   chatHistoryRetentionDays,
   createChatHistoryPruner,
   createRetentionPruner,
   createSecurityEventPruner,
+  createSuspensionSweeper,
   securityEventRetentionDays,
 } from "@rakazo/db";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
@@ -325,12 +326,14 @@ export function createRunRuntime(
     /** Answers the lifecycle-mail job where account mail is configured. */
     meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
     lifecycleEmail?: (job: BackgroundJobPayloads["email.lifecycle"]) => Promise<void>;
+    suspensionLifted?: SuspensionLifted;
   },
 ) {
   const {
     messaging,
     isMessagingInstallationActive,
     lifecycleEmail,
+    suspensionLifted,
     meetingWork,
     pageRevisionRuntime,
     ...executorDeps
@@ -474,6 +477,7 @@ export function createRunRuntime(
     phoneCalls: deps.phoneCalls,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     lifecycleEmail,
+    suspensionLifted,
     meetingWork,
     meetingCalendarSync:
       meetingCalendar && (({ connectionId }) => meetingCalendar.sync(connectionId)),
@@ -501,6 +505,7 @@ export function createRunReconciler(
     cloudAgent: NonNullable<ExecutorDeps["cloudAgent"]> | null;
     userCloudAgents?: ExecutorDeps["userCloudAgents"];
     paymentWallet: NonNullable<ExecutorDeps["paymentWallet"]> | null;
+    suspensionLifted?: SuspensionLifted;
   },
   workerOnly: Pick<
     JobReconcilerDeps,
@@ -553,6 +558,7 @@ export function createRunReconciler(
       prisma,
       securityEventRetentionDays(),
     ),
+    reconcileSuspensions: createSuspensionSweeper(prisma, deps.suspensionLifted),
     reconcileAuditLog: createAuditLogReconciler(prisma, auditLogConfig()),
     reconcileChatHistoryRetention: createChatHistoryPruner(prisma, chatHistoryDays, {
       onChange: (spaceId, kind) => deps.events.publishSpaceChange?.(spaceId, kind),

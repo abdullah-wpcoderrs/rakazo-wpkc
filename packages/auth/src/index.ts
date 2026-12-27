@@ -156,6 +156,8 @@ export interface AuthEnv {
   afterReplaceSession?: (previous: AuthSession, session: AuthSession) => Promise<void>;
   /** Runs after each sign-in, with the headers of the request that signed in. */
   afterSignIn?: (userId: string, headers?: Headers) => Promise<void>;
+  /** Turns a suspended account back on if its suspension has ended, and says whether it did. */
+  liftEndedSuspension?: (userId: string) => Promise<boolean>;
   /** The operator provisions accounts from a directory over SCIM (see `createDirectory`). */
   directoryProvisioning?: boolean;
   enrollMember?: DirectoryEnrollment;
@@ -789,7 +791,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
                 message: "Email verification required",
               });
             }
-            if (deactivated(user)) {
+            if (deactivated(user) && !(await env.liftEndedSuspension?.(user.id))) {
               throw new APIError("FORBIDDEN", {
                 code: "ACCOUNT_DEACTIVATED",
                 message: "This account is deactivated",
@@ -1198,10 +1200,8 @@ export function isBlockedAuthPath(path: string): boolean {
   );
 }
 
-/** Set while the directory has turned the account off. */
-function deactivated(user: object): boolean {
-  return "deactivatedAt" in user && Boolean(user.deactivatedAt);
-}
+/** Set while the directory, the operator or a server admin has turned the account off. */
+const deactivated = (user: object) => "deactivatedAt" in user && Boolean(user.deactivatedAt);
 
 function isProviderHostedCallback(
   ctx: { path?: string; params?: Record<string, unknown> } | null | undefined,

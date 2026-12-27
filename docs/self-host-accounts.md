@@ -600,21 +600,35 @@ group requests are refused. Rotating it means changing the value and restarting 
   their next scheduled time. Shared spaces they left need a new invite.
 - **Adding a deleted person again** with the same external id finds their existing account.
 
-Without an identity provider, the operator can do the same from the API container:
+Without an identity provider, a server admin can do the same from **Admin → Users**, which lists
+every account on the server with its email, sign-up date and status:
+
+- **Suspend** turns an account off until a time the admin picks, then it comes back on by itself.
+  It ends sign-ins, paired computers and runs as deactivation does, but the person keeps their
+  shared spaces, so nothing needs a new invite afterwards.
+- **Deactivate** turns it off until an admin reactivates it, with everything described above.
+- **Reactivate** and **Lift suspension** turn it back on at once.
+
+Admins cannot change their own account. The person gets an email about each change, and when a
+suspension ends by itself, if the server has an [email provider](#email-providers) and
+`EMAIL_COPY_DIR` holds `account-suspended.json`, `account-deactivated.json` and
+`account-reactivated.json`; without a file, that email is not sent.
+
+The operator can deactivate and reactivate from the API container, which sends no email:
 
 ```bash
 docker compose --env-file .env -f docker-compose.images.yml exec api \
   node dist/cli/account-status.js deactivate person@example.com   # or reactivate
 ```
 
-While `SCIM_BEARER_TOKEN` is set, it leaves accounts the identity provider manages to the
-provider: it will not turn off one the provider has on, or turn back on one the provider turned
-off or deleted. Once the token is removed, it changes any account. The same command
+While `SCIM_BEARER_TOKEN` is set, both leave accounts the identity provider manages to the
+provider: they will not turn off one the provider has on, or turn back on one the provider turned
+off or deleted. Once the token is removed, they change any account. The same command
 finishes a deactivation whose cleanup failed. Sign-in and runs are refused as soon as the account
 is off, and the API logs `directory.account_change.unfinished` with the account id if ending its
 sessions, computers or runs did not complete.
 
-Deactivation and reactivation are recorded as `auth.account.deactivated` and
+These changes are recorded as `auth.account.suspended`, `auth.account.deactivated` and
 `auth.account.reactivated` [security events](./self-host-observability.md#security-events) and in
 each of the person's organizations' [audit log](./self-host-audit-log.md). The directory never
 deletes an account or its content.

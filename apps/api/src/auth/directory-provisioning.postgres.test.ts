@@ -14,6 +14,7 @@ import {
   createOrganizationForUser,
   createRepos,
   enrollOrganizationMember,
+  liftEndedSuspension,
   MAX_SPACES_PER_MEMBER,
   personalOrganizationSlug,
   reserveBotEmailSend,
@@ -692,6 +693,21 @@ describePostgres("directory provisioning over SCIM (PostgreSQL)", () => {
       "auth.account.deactivated",
       "auth.account.reactivated",
     ]);
+  });
+
+  it("ends a suspension's automatic lift when the directory turns the person off", async () => {
+    const address = "sasha@example.test";
+    const created = await scim("POST", "/Users", userResource(address, "directory-sasha"));
+    const { id } = (await created.json()) as { id: string };
+    const user = await accountOf(address);
+    await system.user.update({
+      where: { id: user.id },
+      data: { deactivatedAt: new Date(), suspendedUntil: new Date(Date.now() - 1000) },
+    });
+
+    await scim("PUT", `/Users/${id}`, userResource(address, "directory-sasha", false));
+    expect(await liftEndedSuspension(system, user.id)).toBe(false);
+    expect((await accountOf(address)).deactivatedAt).toBeInstanceOf(Date);
   });
 
   it("leaves an account whose email nobody proved to the operator", async () => {

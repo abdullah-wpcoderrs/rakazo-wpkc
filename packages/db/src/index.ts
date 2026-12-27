@@ -1,6 +1,7 @@
 export * from "./account/account-deletion.js";
 export * from "./account/account-export.js";
 export * from "./account/account-status.js";
+export * from "./account/account-suspension.js";
 export * from "./account/audit-events.js";
 export * from "./account/bootstrap-user.js";
 export * from "./account/chat-preferences.js";

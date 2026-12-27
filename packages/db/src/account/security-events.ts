@@ -17,6 +17,8 @@ export interface SecurityEventInput {
   spaceId?: string | null;
   ip?: string | null;
   userAgent?: string | null;
+  /** The server admin who did this to the account (`userId`), for the events done to one. */
+  adminId?: string;
   /** Identifiers, kinds, and outcomes. Content-like keys and non-scalar values are dropped. */
   metadata?: Record<string, string | number | boolean | null | undefined>;
 }
@@ -43,10 +45,11 @@ const FAILURE_TYPES = new Set<SecurityEventType>([
 ]);
 /** Deployment-wide signals with no account or organization to attribute them to. */
 const NOT_AUDITED = new Set<SecurityEventType>([...FAILURE_TYPES, "deployment.settings.changed"]);
-/** Done to an account by the directory or the operator (`metadata.by`), not by the account itself. */
+/** Done to an account by the directory, the operator or a server admin (`metadata.by`), not by the account itself. */
 const DONE_TO_ACCOUNT = new Set<SecurityEventType>([
   "auth.account.delete_requested",
   "auth.account.deactivated",
+  "auth.account.suspended",
   "auth.account.reactivated",
 ]);
 const MAX_METADATA_KEYS = 16;
@@ -76,7 +79,9 @@ export async function recordSecurityEvent(input: SecurityEventInput): Promise<vo
     spaceId: bounded(input.spaceId ?? context["space.id"], 128),
     ip: bounded(input.ip ?? caller?.ip, 64),
     userAgent: bounded(input.userAgent ?? caller?.userAgent, 512),
-    metadata: securityEventMetadata(input.metadata),
+    metadata: securityEventMetadata(
+      input.adminId ? { ...input.metadata, adminId: input.adminId } : input.metadata,
+    ),
   };
   const level = FAILURE_TYPES.has(event.type) ? "warn" : "info";
   getLogger()[level]("security.event", {
@@ -107,8 +112,11 @@ export async function recordSecurityEvent(input: SecurityEventInput): Promise<vo
           action: event.type,
           ...(DONE_TO_ACCOUNT.has(event.type)
             ? {
-                actor: { type: "system", label: typeof by === "string" ? by : "system" },
+                actor: input.adminId
+                  ? { type: "user", id: input.adminId }
+                  : { type: "system", label: typeof by === "string" ? by : "system" },
                 target: { type: "user", id: userId },
+                accountId: userId,
               }
             : {
                 // The operator acted from the server on the account's behalf, not the account.
