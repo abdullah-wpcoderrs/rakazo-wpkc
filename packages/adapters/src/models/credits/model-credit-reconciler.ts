@@ -8,6 +8,10 @@ import {
   Prisma,
   RECONCILED_ESTIMATE_COST_SOURCE,
   readJsonColumn,
+  reconcileComputerHold,
+  reconcileSessionHold,
+  reconcileSpeechHold,
+  reconcileWebSearchHold,
   recordCreditReceipt,
   recordUsage,
   runAsSystem,
@@ -15,6 +19,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { z } from "zod";
+import { reconcileMediaHold } from "../../media/media-video-poll.js";
 import type { ModelCreditOffering } from "../../model-credits/offerings.js";
 import { offeringUsage } from "../../model-credits/offerings.js";
 import { PAID_SERVICE_USAGE_PROVIDER } from "../../payments/paid-service-tools.js";
@@ -228,6 +233,40 @@ export function createModelCreditReconciler(deps: {
             },
           });
           if (!claimed.count) return;
+          const { callId } = call;
+          const reconcileHold =
+            (call.kind === "image" || call.kind === "video") && callId?.startsWith("media:")
+              ? () => reconcileMediaHold(prisma, callId.slice("media:".length), now)
+              : call.kind === "speech" && callId?.startsWith("speech:")
+                ? () => reconcileSpeechHold(prisma, callId.split(":")[1]!, now)
+                : call.kind === "computer" && callId?.startsWith("computer:")
+                  ? () => reconcileComputerHold(prisma, callId, now)
+                  : (call.kind === "meeting" && callId?.startsWith("meeting:")) ||
+                      (call.kind === "telephony" && callId?.startsWith("telephony:"))
+                    ? () => reconcileSessionHold(prisma, callId, now)
+                    : call.kind === "web_search" && callId?.startsWith("web_search:")
+                      ? () => reconcileWebSearchHold(prisma, call.id).then(() => null)
+                      : undefined;
+          if (reconcileHold) {
+            let retryAt: Date | null;
+            try {
+              retryAt = await reconcileHold();
+            } catch (error) {
+              getLogger().warn("Credit hold could not be reconciled", {
+                callId,
+                reason: error instanceof Error ? error.message : String(error),
+              });
+              retryAt = new Date(
+                now.getTime() + Math.min(3_600_000, 30_000 * 2 ** call.reconciliationAttempts),
+              );
+            }
+            if (retryAt)
+              await prisma.billingEntry.updateMany({
+                where: { id: call.id, reconciliationState: "pending" },
+                data: { nextReconcileAt: retryAt },
+              });
+            return;
+          }
           let complete = false;
           let canLookUp = false;
           // Why this attempt could not settle the hold, for whoever reviews it.

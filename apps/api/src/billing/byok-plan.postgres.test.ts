@@ -1,12 +1,10 @@
 import type { MediaGenerationProvider, SandboxProvider } from "@rakazo/adapter-kit";
-import type * as Adapters from "@rakazo/adapters";
 import {
   AppStoreBillingProvider,
   AppStoreEmulator,
   BillingEmulator,
   GooglePlayBillingProvider,
   GooglePlayEmulator,
-  sandboxAllowance,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { sandboxAllowanceHours } from "@rakazo/contracts";
@@ -15,7 +13,7 @@ import {
   asSystem,
   billingAccountForOrganization,
   billingConfiguration,
-  chargeMedia,
+  computerHourPriceMicros,
   createBillingAccount,
   createDb,
   planComputerSize,
@@ -24,15 +22,10 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "./billing.js";
 
-const { plans: PLANS, allowances } = billingConfiguration()!;
+const { plans: PLANS } = billingConfiguration()!;
 const PLAN_CREDIT_USD = PLANS.standard.includedCreditCents / 100;
 const TRIAL_CREDIT_USD = PLANS.trial.includedCreditCents / 100;
-
-// Computer use is read from runs and deployment settings that other suites share; tests set it.
-vi.mock("@rakazo/adapters", async (importOriginal) => ({
-  ...(await importOriginal<typeof Adapters>()),
-  sandboxAllowance: vi.fn(async () => null),
-}));
+const xlargeHourMicros = computerHourPriceMicros(undefined)!;
 
 const dbTests = process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
 dbTests("own-key plan", () => {
@@ -597,7 +590,7 @@ dbTests("own-key plan", () => {
         monthlyPriceCents: PLANS[tier].monthlyPriceCents,
         annualPriceCents: PLANS[tier].annualPriceCents,
         computerSize: PLANS[tier].computerSize,
-        computerHours: sandboxAllowanceHours(PLANS[tier].computerAllowanceCents),
+        computerHours: sandboxAllowanceHours(PLANS[tier].includedCreditCents, xlargeHourMicros),
       })),
     });
     await service.checkout(actor, undefined, "year", "pro");
@@ -728,40 +721,18 @@ dbTests("own-key plan", () => {
     });
   });
 
-  it("moves to a smaller tier only once this month's computer use fits it", async () => {
+  it("moves to a smaller tier at once, since computer time spends the plan's credits", async () => {
     const customer = (await billingAccountForOrganization(prisma, organizationId))!.customerId;
     for (const subscription of provider.subscriptions) subscription.status = "canceled";
     await service.sync(customer);
     await service.checkout(actor, undefined, "month", "max");
     provider.completeByokCheckout(customer);
     provider.subscriptions.at(-1)!.status = "active";
-    const metered = createBillingService({
-      prisma,
-      provider,
-      sandbox: { describe: () => ({ id: "fake" }) } as SandboxProvider,
-      webOrigin: "https://example.test",
-    });
-    // $25 of computer time, more than Pro's $20 a month.
-    vi.mocked(sandboxAllowance).mockResolvedValue({
-      limitMicros: 40_000_000,
-      usedMicros: 25_000_000,
-      resetsAt: null,
-    });
-    await expect(metered.changeTier(actor, "pro")).rejects.toMatchObject({ code: "CONFLICT" });
-    await expect(metered.changeTier(actor, "standard")).rejects.toMatchObject({
-      code: "CONFLICT",
-    });
-    vi.mocked(sandboxAllowance).mockResolvedValue({
-      limitMicros: 40_000_000,
-      usedMicros: 15_000_000,
-      resetsAt: null,
-    });
-    await metered.changeTier(actor, "pro");
-    await expect(metered.status(actor)).resolves.toMatchObject({ byokTier: "pro" });
-    vi.mocked(sandboxAllowance).mockResolvedValue(null);
+    await service.changeTier(actor, "pro");
+    await expect(service.status(actor)).resolves.toMatchObject({ byokTier: "pro" });
   });
 
-  it("reports the paid plan's media balance apart from computer hours", async () => {
+  it("reports what is left of the plan's image and video limits", async () => {
     const withMedia = createBillingService({
       prisma,
       provider,
@@ -771,14 +742,7 @@ dbTests("own-key plan", () => {
       } as MediaGenerationProvider,
       webOrigin: "https://example.test",
     });
-    await prisma.$transaction((tx) =>
-      chargeMedia(tx, {
-        organizationId,
-        source: `media:${organizationId}`,
-        kind: "image",
-        amountMicros: 380_000,
-      }),
-    );
+    const configuration = billingConfiguration()!;
     const settings = await prisma.deploymentSettings.findUnique({ where: { id: "default" } });
     await prisma.deploymentSettings.upsert({
       where: { id: "default" },
@@ -786,8 +750,21 @@ dbTests("own-key plan", () => {
       update: { modelCreditsEnabled: true },
     });
     try {
+      // Without a media limit, images and video spend the plan's credits like any other kind.
+      expect(await withMedia.status(actor)).not.toHaveProperty("media");
+      vi.stubEnv(
+        "BILLING_CONFIGURATION",
+        JSON.stringify({
+          ...configuration,
+          plans: {
+            ...configuration.plans,
+            pro: { ...configuration.plans.pro, limits: { image: 70, video: 30 } },
+          },
+        }),
+      );
       await expect(withMedia.status(actor)).resolves.toMatchObject({
-        media: { leftCents: allowances.mediaCents - 38, limitCents: allowances.mediaCents },
+        byokTier: "pro",
+        media: { leftCents: 100, limitCents: 100 },
       });
     } finally {
       if (settings)
