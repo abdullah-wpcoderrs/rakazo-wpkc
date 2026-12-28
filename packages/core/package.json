@@ -20,6 +20,11 @@
       "development": "./src/devices/user-device-client.ts",
       "default": "./src/devices/user-device-client.ts"
     },
+    "./product-name": {
+      "types": "./src/locale/product-name.ts",
+      "development": "./src/locale/product-name.ts",
+      "default": "./src/locale/product-name.ts"
+    },
     "./user-error": {
       "types": "./src/primitives/user-error.ts",
       "development": "./src/primitives/user-error.ts",

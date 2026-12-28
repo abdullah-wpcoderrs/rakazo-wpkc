@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { isBuildId } from "@rakazo/contracts/client-build";
+import { PRODUCT_NAME } from "@rakazo/core/product-name";
 import { webDarkTokens } from "@rakazo/ui-tokens";
 import type { Plugin, Rolldown } from "vite";
 import { CACHE_PREFIX } from "../src/pwa/service-worker.js";
@@ -17,8 +18,8 @@ export function webManifest() {
   }));
   return {
     id: "/",
-    name: "Rakazo",
-    short_name: "Rakazo",
+    name: PRODUCT_NAME,
+    short_name: PRODUCT_NAME,
     description: "Your team of always-on agents.",
     start_url: "/",
     scope: "/",
