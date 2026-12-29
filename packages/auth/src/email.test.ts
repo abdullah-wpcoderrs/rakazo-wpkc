@@ -17,6 +17,7 @@ import {
 import { writeEmailCopyDir } from "./email-copy/email-copy.test-support.js";
 import { homeDeletionEmail } from "./home-deletion-email.js";
 import { modelCreditEmail } from "./model-connection-email.js";
+import { noteEmail } from "./note-email.js";
 import {
   organizationInvitationEmail,
   spaceInvitationEmail,
@@ -38,6 +39,7 @@ const copyDir = writeEmailCopyDir({
   "account-suspended": true,
   "account-deactivated": true,
   "account-reactivated": true,
+  "first-job": true,
 });
 beforeEach(() => {
   vi.stubEnv("EMAIL_COPY_DIR", copyDir);
@@ -125,6 +127,18 @@ it("shares the layout across account, product and marketplace emails", async () 
     expect(message.text.length).toBeGreaterThan(0);
     expect(message.text).not.toContain("<table");
   }
+});
+
+it("writes a note as plain text that can be unsubscribed from", async () => {
+  const unsubscribeUrl = "https://app.example.com/unsubscribe";
+  const message = await noteEmail("first-job")(
+    { name: "Alex", email: "alex@example.com" },
+    { unsubscribeUrl },
+  );
+  expect(message.html).toBeUndefined();
+  expect(message.text).toMatch(/^Hi Alex,\n\n/);
+  expect(message.text.match(/https?:\/\/\S+/g)).toEqual([unsubscribeUrl]);
+  expect(message.headers?.["List-Unsubscribe"]).toBe(`<${unsubscribeUrl}>`);
 });
 
 describe("email languages", () => {
