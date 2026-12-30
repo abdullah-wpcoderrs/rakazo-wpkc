@@ -1,8 +1,9 @@
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATALOGS } from "../email.js";
+import { welcomeEmail } from "../welcome-email.js";
 import type { EmailCopyReport } from "./deployment-copy.js";
 import { emailCopyReader } from "./deployment-copy.js";
 import { fakeEmailStrings, writeEmailCopyDir } from "./email-copy.test-support.js";
@@ -60,6 +61,23 @@ describe("deployment email copy", () => {
       { email: "referral", problems: [] },
       { email: "welcome", off: "missing", problems: [expect.any(String)] },
     ]);
+  });
+
+  it("renders the welcome email from the deployment copy", async () => {
+    const en = fakeEmailStrings("welcome");
+    const available = (strings: Record<string, string>) =>
+      reader(copyDir({ welcome: { en: strings } })).copy.available("welcome");
+    expect(available(en)).toBe(true);
+    expect(available({ ...en, open: "missing placeholder" })).toBe(false);
+
+    vi.stubEnv("EMAIL_COPY_DIR", copyDir({ welcome: true }));
+    const message = await welcomeEmail(
+      { email: "owner@example.test", name: "Owner" },
+      { appUrl: "https://example.test", unsubscribeUrl: "https://example.test/unsubscribe" },
+    );
+    expect(message.text).toContain("Test open https://example.test");
+    expect(message.text).toContain("Test signature");
+    expect(message.html).not.toContain("https://rakazo.com/services/");
   });
 
   it("falls back to the file's English string by string and names each problem", () => {

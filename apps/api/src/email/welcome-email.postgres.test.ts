@@ -11,11 +11,12 @@ const databaseUrl = process.env.VERIFY_DATABASE === "1" ? process.env.DATABASE_U
 const webOrigin = "http://127.0.0.1:5173";
 
 it.skipIf(!databaseUrl)(
-  "welcomes a new account once and honors its one-click unsubscribe",
+  "welcomes a new account once and honors one-click unsubscribe",
   async () => {
     const dataDir = await mkdtemp(join(tmpdir(), "rakazo-welcome-"));
     const email = new EmailEmulator();
-    vi.stubEnv("EMAIL_COPY_DIR", writeEmailCopyDir({ welcome: true }));
+    const copyDir = writeEmailCopyDir({ welcome: true });
+    vi.stubEnv("EMAIL_COPY_DIR", copyDir);
     const handles = await createApp({
       databaseUrl: databaseUrl!,
       dataDir,
@@ -84,7 +85,9 @@ it.skipIf(!databaseUrl)(
       expect((await post("/api/auth/sign-in/email", older)).status).toBe(200);
       expect(welcomes()).toHaveLength(3);
     } finally {
+      vi.unstubAllEnvs();
       await handles.stop();
+      await rm(copyDir, { recursive: true, force: true });
       await rm(dataDir, { recursive: true, force: true });
     }
   },

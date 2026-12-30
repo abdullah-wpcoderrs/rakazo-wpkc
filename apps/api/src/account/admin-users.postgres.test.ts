@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { TransactionalEmail, TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { FakeSandboxProvider } from "@rakazo/adapters";
 import type { AdminUserPage } from "@rakazo/contracts";
+import { DAY_MS } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, liftEndedSuspension } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +17,6 @@ const describePostgres = databaseUrl ? describe : describe.skip;
 const webOrigin = "http://127.0.0.1:5173";
 const adminEmail = "admin@example.test";
 const password = "correct-horse-battery-staple";
-const DAY_MS = 86_400_000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY_MS).toISOString();
 
 describePostgres("server admins managing accounts (PostgreSQL)", () => {

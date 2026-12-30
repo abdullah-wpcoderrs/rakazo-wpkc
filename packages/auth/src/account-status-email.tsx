@@ -81,7 +81,7 @@ export async function sendAccountStatusEmail(
     });
     if (!user || isMessagingEmail(user.email)) return;
     const content = await accountStatusEmail(user, notice, deps.appUrl, emailLocale(user.locale));
-    // The provider tracks the send, so shutdown drains it; the caller does not wait on delivery.
+    // Shutdown waits for this send; the status change itself does not.
     void deps.email.send(content).catch(deps.onError);
   } catch (error) {
     deps.onError(error);

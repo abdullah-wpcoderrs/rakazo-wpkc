@@ -1,7 +1,6 @@
 import type { AdminUser, AdminUserListInput, AdminUserPage } from "@rakazo/contracts";
-import { ClientError, isMessagingEmail } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { ClientError, isMessagingEmail, keysetPage, keysetTake } from "@rakazo/core";
+import { runAsSystem, type PrismaClient } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { AccountStatusChange, AccountStatusDeps } from "./account-status.js";
 import { setAccountActive } from "./account-status.js";
@@ -27,7 +26,7 @@ export async function listAdminUsers(
       where: match ? { OR: [{ name: match }, { email: match }] } : {},
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      take: PAGE_SIZE + 1,
+      take: keysetTake(PAGE_SIZE),
       select: {
         id: true,
         name: true,
@@ -39,7 +38,8 @@ export async function listAdminUsers(
       },
     }),
   );
-  const users = rows.slice(0, PAGE_SIZE).map(
+  const { items, nextCursor } = keysetPage(rows, PAGE_SIZE, (last) => last.id);
+  const users = items.map(
     (row): AdminUser => ({
       id: row.id,
       name: row.name,
@@ -51,7 +51,7 @@ export async function listAdminUsers(
       self: row.id === readerId,
     }),
   );
-  return { users, nextCursor: rows.length > PAGE_SIZE ? (users.at(-1)?.id ?? null) : null };
+  return { users, nextCursor };
 }
 
 /** Turns someone's account off, until `suspendedUntil` when given, or back on. */
